@@ -1,0 +1,962 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#9c4a9c">
+<title>小展TXT工具</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='4' fill='%239c4a9c'/%3E%3Cpath d='M9 8h11l4 4v12H9z' fill='none' stroke='white' stroke-width='2'/%3E%3Cpath d='M12 15h9M12 19h9M12 23h6' stroke='white' stroke-width='2'/%3E%3C/svg%3E">
+<style>
+:root{--brand:#9c4a9c;--ribbon:#fff;--bg:#f6eff6;--panel:#fff;--line:#e3d5e5;--ink:#2b2330;
+  --font:"Segoe UI","Microsoft YaHei","WenQuanYi Micro Hei",system-ui,sans-serif}
+*{box-sizing:border-box}html,body{margin:0;height:100%;font-family:var(--font);color:var(--ink);font-size:13px}
+body{background:var(--bg);overflow:hidden}
+button,input,select,textarea{font-family:inherit;font-size:inherit;color:inherit}
+button{cursor:pointer}
+#app{display:grid;grid-template-columns:1fr 260px;grid-template-rows:48px 34px 72px 1fr 28px;height:100vh;height:100dvh}
+#topbar{grid-column:1/3;display:flex;align-items:center;justify-content:space-between;background:var(--brand);color:#fff;padding:0 14px}
+.brand{display:flex;align-items:center;gap:9px;background:none;border:0;color:#fff;font-size:15px;font-weight:650;letter-spacing:.4px;height:36px;padding:0 6px}
+.brand .ci{--ci:#fff;--ci-plate:#ffffff22}
+.brand-name{white-space:nowrap}
+#topActions{display:flex;gap:6px}
+.top-btn{display:flex;align-items:center;gap:5px;height:32px;padding:0 10px;background:#ffffff1a;border:1px solid #ffffff33;color:#fff;border-radius:3px;font-size:12px}
+.top-btn:hover{background:#ffffff30}
+#ribbonTabs{grid-column:1/3;display:flex;align-items:stretch;background:var(--ribbon);border-bottom:1px solid var(--line);padding:0 8px;overflow-x:auto}
+.ribbon-tab{border:0;background:none;padding:0 13px;font-size:12px;color:#5a6572;border-bottom:2px solid transparent;white-space:nowrap}
+.ribbon-tab.on{color:var(--brand);border-bottom-color:var(--brand);font-weight:650}
+.ribbon-tab.file-tab{background:var(--brand);color:#fff;font-weight:650}
+#commandbar{grid-column:1/3;display:flex;align-items:stretch;gap:0;background:var(--ribbon);border-bottom:1px solid var(--line);overflow-x:auto;padding:3px 8px}
+.cmd-group{display:flex;flex-direction:column;align-items:center;justify-content:space-between;border-right:1px solid var(--line);padding:0 7px;flex:none}
+.cmd-buttons{display:flex;align-items:center;gap:2px}
+.cbtn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-width:52px;min-height:44px;padding:3px 5px;border:1px solid transparent;background:none;border-radius:3px;font-size:11px;color:#374151;white-space:nowrap}
+.cbtn:hover{border-color:var(--line);background:#eef4fb}
+.cbtn .lbl{line-height:1.1}
+.cmd-caption{font-size:10px;color:#8a95a5;padding-bottom:2px}
+.ci{--ci:var(--brand);--ci-plate:#e8eff8;stroke:var(--ci);fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.ci .ci-plate{fill:var(--ci-plate);stroke:none}
+[data-tone="green"]{--ci:#0f7b65;--ci-plate:#e2f3ee}[data-tone="amber"]{--ci:#a8760b;--ci-plate:#fbf1dc}
+[data-tone="red"]{--ci:#c43e1c;--ci-plate:#fbe9e4}[data-tone="violet"]{--ci:#6b46c1;--ci-plate:#eee9fb}
+[data-tone="cyan"]{--ci:#0b7285;--ci-plate:#e0f2f6}[data-tone="pink"]{--ci:#b83280;--ci-plate:#fbe9f3}
+[data-tone="slate"]{--ci:#52616f;--ci-plate:#eaeef3}
+#topbar .ci{--ci:#fff;--ci-plate:#ffffff20}
+#popover{position:absolute;z-index:30;top:134px;left:120px;min-width:190px;max-height:340px;overflow:auto;background:var(--panel);border:1px solid var(--line);box-shadow:0 8px 24px #1f273322;border-radius:3px;padding:6px}
+.popover-title{font-size:11px;color:#8a95a5;padding:4px 8px 6px}
+.pop-list button{display:flex;align-items:center;gap:8px;width:100%;border:0;background:none;padding:7px 8px;text-align:left;font-size:12px;border-radius:2px}
+.pop-list button:hover{background:#eef4fb}
+#restoreBar{grid-column:1/3;display:flex;align-items:center;justify-content:space-between;gap:10px;background:#fff8e6;border-bottom:1px solid #e8d9b8;padding:5px 14px;font-size:12px}
+#restoreBar[hidden]{display:none}
+#workspace{grid-column:1;grid-row:4;overflow:auto;background:var(--bg)}
+
+
+#pageFrame{flex:none}
+
+#inspector{grid-column:2;grid-row:4;background:var(--panel);border-left:1px solid var(--line);overflow:auto}
+#inspector.collapsed{display:none}
+.insp-head{font-size:12px;font-weight:650;padding:10px 12px;border-bottom:1px solid var(--line)}
+#inspectorBody,#modalBody{padding:10px 12px}
+.field{margin-bottom:9px}.field-label{display:block;font-size:11px;color:#7a8592;margin-bottom:4px}
+.field input,.field select,.field textarea{width:100%;border:1px solid var(--line);border-radius:2px;padding:6px 8px;background:#fff;outline:none}
+.field input:focus,.field select:focus{border-color:var(--brand)}
+.row{display:flex;gap:8px}.row>.field{flex:1;min-width:0}
+.insp-section-title{font-size:11px;font-weight:650;color:var(--brand);margin:12px 0 6px;border-bottom:1px solid var(--line);padding-bottom:4px}
+.btn-row{display:flex;flex-wrap:wrap;gap:6px}
+.btn{border:1px solid var(--line);background:#fff;border-radius:2px;padding:7px 10px;font-size:12px;white-space:nowrap}
+.btn:hover{border-color:var(--brand);color:var(--brand)}.btn.on{background:#e8eff8;border-color:var(--brand);color:var(--brand)}
+.btn-primary{background:var(--brand);border-color:var(--brand);color:#fff}.btn-primary:hover{background:#1f467c;color:#fff}
+.btn-sm{padding:5px 9px;font-size:11px;min-height:32px}.danger{color:#c43e1c}
+.insp-empty{display:flex;flex-direction:column;align-items:center;gap:8px;color:#98a2ae;padding:26px 6px;text-align:center;line-height:1.7}
+.hint{font-size:11px;color:#8a95a5;line-height:1.7;margin-top:6px}
+.kv{display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px dashed var(--line);font-size:12px}
+.menu-list{display:flex;flex-direction:column}
+.menu-item{display:flex;align-items:center;gap:9px;width:100%;border:0;border-bottom:1px solid var(--line);background:none;padding:9px 4px;text-align:left}
+.menu-item:hover{background:#f2f7ff}.menu-item small{display:block;color:#98a2ae;font-size:11px;margin-top:2px}
+.keys{display:grid;grid-template-columns:1fr auto;gap:7px}.keys kbd{background:#eef2f7;border:1px solid var(--line);padding:2px 6px;border-radius:2px;font-family:inherit}
+.about{text-align:center}.about-name{font-size:19px;font-weight:700;color:var(--brand)}
+.about-by{color:#c43e1c;font-size:12px;margin:6px 0 14px}.about .kv{text-align:left}
+.menu-sep{height:1px;background:var(--line);margin:12px 0}
+.snap-item{display:grid;grid-template-columns:1fr;gap:6px;border:1px solid var(--line);padding:9px;margin-bottom:8px}
+.snap-meta{min-width:0}.snap-time{font-size:12px;font-weight:600}.snap-sub{font-size:11px;color:#8a95a5;margin-top:3px}
+.snap-actions{display:flex;gap:6px;justify-content:flex-end;flex-wrap:wrap}
+#statusbar{grid-column:1/3;grid-row:5;display:flex;align-items:center;justify-content:space-between;background:var(--brand);color:#fff;padding:0 12px;font-size:11px}
+#modal{position:fixed;inset:0;z-index:40;background:#101a2a66;display:flex;align-items:center;justify-content:center;pointer-events:none}
+#modal[hidden]{display:none}
+#modalCard{width:min(460px,92vw);max-height:84vh;overflow:auto;background:var(--panel);border:1px solid var(--line);box-shadow:0 20px 60px #101a2a44;pointer-events:auto}
+#modalHead{display:flex;align-items:center;justify-content:space-between;background:var(--brand);color:#fff;padding:9px 12px;font-weight:650}
+#modalHead button{background:none;border:0;color:#fff;display:flex}
+#toast{position:fixed;bottom:42px;left:50%;transform:translateX(-50%);z-index:60;background:#1f2733;color:#fff;padding:9px 16px;border-radius:3px;font-size:12px;max-width:88vw;pointer-events:none}
+#toast[hidden]{display:none}
+#homeView{position:fixed;inset:0;z-index:35;background:#fff;overflow:auto}
+#homeView[hidden]{display:none}
+.home-bar{height:56px;display:flex;align-items:center;gap:14px;background:var(--brand);color:#fff;padding:0 20px}
+.home-bar strong{font-size:16px}.home-bar span{font-size:12px;opacity:.9}.home-bar button{margin-left:auto;background:#ffffff22;border:1px solid #ffffff44;color:#fff}
+.home-body{max-width:1080px;margin:0 auto;display:grid;grid-template-columns:1.4fr 1fr;gap:28px;padding:28px 20px 60px}
+.home-sec-title{font-size:12px;font-weight:650;color:var(--brand);border-bottom:2px solid var(--brand);padding-bottom:6px;margin:0 0 12px}
+.home-quick{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-bottom:24px}
+.home-quick button{display:flex;align-items:center;gap:9px;height:44px;border:1px solid var(--line);background:#fff;text-align:left;padding:0 12px;border-radius:2px}
+.home-quick button:hover{border-color:var(--brand);background:#f2f7ff}
+#homeSearch{width:100%;border:1px solid var(--line);padding:9px 10px;margin-bottom:10px;outline:none}
+.deck-row{display:flex;align-items:center;gap:10px;border:1px solid var(--line);padding:9px;margin-bottom:7px}
+.deck-ic{flex:none}.deck-meta{flex:1;min-width:0}.deck-meta strong{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.deck-meta small{color:#8a95a5;font-size:11px}
+#homeThemes{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:24px}
+.ht{display:flex;align-items:center;gap:6px;border:1px solid var(--line);background:#fff;padding:7px 10px;font-size:12px}
+.ht i{width:12px;height:12px;border-radius:2px;display:inline-block}.ht.on{border-color:var(--brand);background:#e8eff8;color:var(--brand)}
+.home-note{font-size:12px;line-height:1.9;color:#5a6572;border-left:3px solid var(--brand);padding-left:12px}
+body.focus-mode #ribbonTabs,body.focus-mode #commandbar,body.focus-mode #inspector{display:none}
+body.focus-mode #app{grid-template-columns:1fr;grid-template-rows:48px 1fr 28px}
+body.focus-mode #workspace{grid-column:1;grid-row:2}
+body.night{--bg:#17121d}
+/* TXT 编辑区：行号栏 + textarea */
+#workspace{display:block;padding:16px 20px 40px}
+#editorArea{display:flex;max-width:1100px;margin:0 auto;height:100%;background:var(--panel);border:1px solid var(--line);box-shadow:0 2px 14px #2b23301c;overflow:hidden}
+#gutter{flex:none;width:52px;overflow:hidden;background:#faf6fa;border-right:1px solid var(--line);color:#a293ab;text-align:right;padding:10px 8px;font-family:Consolas,"Courier New",monospace;line-height:1.55;user-select:none;white-space:pre}
+#gutter[hidden]{display:none}
+#gutter>div{height:1.55em}
+#editor{flex:1;min-width:0;border:0;outline:none;resize:none;padding:10px 14px;background:transparent;color:var(--ink);line-height:1.55;white-space:pre-wrap;tab-size:4}
+#editor::placeholder{color:#b9a9bd}
+#editorArea.mono #editor{font-family:Consolas,"Courier New",monospace}
+@media(max-width:900px){
+  #app{grid-template-columns:1fr;grid-template-rows:48px 34px 72px 1fr 28px}
+  #inspector{position:fixed;right:0;top:154px;bottom:28px;width:min(300px,86vw);z-index:25;transform:translateX(100%);transition:transform .14s;box-shadow:-8px 0 24px #101a2a22}
+  #inspector.open{transform:translateX(0)}
+  #inspector.collapsed{display:block;transform:translateX(-100%)}
+  .cbtn{min-width:48px}.cmd-caption{display:none}
+  #workspace{padding:8px}
+  #popover{left:8px;right:8px;min-width:0;top:150px}
+  .home-body{grid-template-columns:1fr;gap:20px}
+  .home-quick button{height:44px}
+
+}
+@media print{
+  #app>*:not(#workspace),#homeView,#modal,#toast,#popover,#statusbar{display:none!important}
+  #app{display:block;height:auto}#workspace{display:block;overflow:visible;padding:0;background:#fff}
+  #pageWrap{transform:none!important}#page{box-shadow:none;border:0;width:auto;min-height:auto;padding:0!important}
+  #editorArea{border:0;box-shadow:none}#gutter{display:none}
+}
+
+</style>
+</head>
+<body>
+<div id="app">
+  <header id="topbar">
+    <button id="brandBtn" class="brand" aria-label="小展TXT工具 · 打开主页" title="打开主页">
+      <span data-icon="txtFile" data-size="20"></span><span class="brand-name">小展TXT工具</span>
+    </button>
+    <div id="topActions">
+      <button id="btnSave" class="top-btn"><span data-icon="save"></span><span>文件</span></button>
+      <button id="btnInspector" class="top-btn"><span data-icon="sliders"></span><span>属性</span></button>
+    </div>
+  </header>
+  <div id="ribbonTabs"></div>
+  <div id="commandbar"></div>
+  <div id="popover" hidden></div>
+  <div id="restoreBar" hidden>
+    <span>检测到上次未完成的编辑内容</span>
+    <div><button id="btnRestore" class="btn btn-sm btn-primary">恢复</button><button id="btnDiscard" class="btn btn-sm">丢弃</button></div>
+  </div>
+  <main id="workspace"><div id="editorArea"><div id="gutter"></div><textarea id="editor" spellcheck="false" placeholder="在此输入文字…" aria-label="文本编辑区"></textarea></div></main>
+  <aside id="inspector"><div class="insp-head">属性检查器</div><div id="inspectorBody"></div></aside>
+  <footer id="statusbar"><span id="statusLeft">撤销 0 · 重做 0</span><span id="statusRight"></span><span id="zoomLabel">100%</span></footer>
+</div>
+<div id="homeView" hidden>
+  <div class="home-bar"><strong>小展TXT工具</strong><span>共展方山工作室自研TXT工具</span><button id="btnHomeBack" class="btn btn-sm">返回编辑器</button></div>
+  <div class="home-body">
+    <div class="home-col">
+      <div class="home-sec-title">快捷入口</div>
+      <div class="home-quick">
+        <button data-hquick="new"><span data-icon="filePlus"></span>新建文本</button>
+        <button data-hquick="open"><span data-icon="folderOpen"></span>打开 TXT</button>
+        <button data-hquick="print"><span data-icon="print"></span>快速打印</button>
+        <button data-hquick="snapshots"><span data-icon="history"></span>恢复快照</button>
+        <button data-hquick="txt"><span data-icon="download"></span>导出 TXT</button>
+        <button data-hquick="json"><span data-icon="download"></span>导出工程</button>
+        <button data-hquick="library"><span data-icon="folderOpen"></span>文稿库</button>
+        <button data-hquick="search"><span data-icon="list"></span>查找文稿</button>
+      </div>
+      <div class="home-sec-title">最近文稿（不含快照）</div>
+      <input id="homeSearch" type="text" placeholder="按标题搜索已保存的文本">
+      <div id="homeDecks"></div>
+    </div>
+    <div class="home-col">
+      <div class="home-sec-title">界面主题</div><div id="homeThemes"></div>
+      <div class="home-sec-title">说明</div>
+      <div class="home-note">纯文本编辑器，文件格式为 TXT；沿用与「小展PPT工具」「小展Word工具」相同的界面、存储与命令架构，但不经过 OOXML / ZIP。</div>
+    </div>
+  </div>
+</div>
+<div id="modal" hidden><div id="modalCard"><div id="modalHead"><span id="modalTitle"></span><button id="btnModalClose" aria-label="关闭"><span data-icon="close"></span></button></div><div id="modalBody"></div></div></div>
+<div id="toast" hidden></div>
+<input type="file" id="fileTxt" accept=".txt,.text,.md,.log,.csv,text/plain" hidden>
+<input type="file" id="fileJson" accept=".json" hidden>
+<script>
+(function () {
+'use strict';
+/* ---- src/icons.js ---- */
+// 彩色 SVG 图标库：24 网格线性图标 + 按语义分色的淡色底板（duotone 风格）。小展TXT工具专用。
+// 禁止使用 emoji；颜色由 TONE 与 CSS 变量驱动，跟随界面但不喧宾夺主。
+const P = {
+  layers:'<path d="M12 2 2 7l10 5 10-5-10-5Z"/><path d="m2 12 10 5 10-5"/><path d="m2 17 10 5 10-5"/>',
+  filePlus:'<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6"/><path d="M12 13v6"/><path d="M9 16h6"/>',
+  folderOpen:'<path d="M3 7V5a2 2 0 0 1 2-2h4l2 3h8a2 2 0 0 1 2 2v1"/><path d="M3 7h18l-2 12H5a2 2 0 0 1-2-2Z"/>',
+  download:'<path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M4 20h16"/>',
+  upload:'<path d="M12 17V5"/><path d="m7 10 5-5 5 5"/><path d="M4 20h16"/>',
+  undo:'<path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/>',
+  redo:'<path d="m15 14 5-5-5-5"/><path d="M20 9H10a6 6 0 0 0 0 12h3"/>',
+  sliders:'<path d="M4 6h10"/><path d="M18 6h2"/><path d="M4 12h4"/><path d="M12 12h8"/><path d="M4 18h12"/><path d="M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/>',
+  play:'<path d="m8 5 11 7-11 7V5Z"/>',
+  plus:'<path d="M12 5v14"/><path d="M5 12h14"/>',
+  minus:'<path d="M5 12h14"/>',
+  type:'<path d="M4 7V4h16v3"/><path d="M12 4v16"/><path d="M9 20h6"/>',
+  image:'<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/>',
+  square:'<rect x="3" y="3" width="18" height="18" rx="1"/>',
+  circle:'<circle cx="12" cy="12" r="9"/>',
+  maximize:'<path d="M8 3H3v5"/><path d="M16 3h5v5"/><path d="M3 16v5h5"/><path d="M21 16v5h-5"/>',
+  panelLeft:'<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18"/>',
+  history:'<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/>',
+  more:'<circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/>',
+  moreH:'<circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/>',
+  close:'<path d="M18 6 6 18"/><path d="m6 6 12 12"/>',
+  x:'<path d="M18 6 6 18"/><path d="m6 6 12 12"/>',
+  chevronLeft:'<path d="m15 18-6-6 6-6"/>',
+  chevronRight:'<path d="m9 18 6-6-6-6"/>',
+  chevronDown:'<path d="m6 9 6 6 6-6"/>',
+  chevronUp:'<path d="m6 15 6-6 6 6"/>',
+  alignLeft:'<path d="M4 6h16"/><path d="M4 10h10"/><path d="M4 14h16"/><path d="M4 18h10"/>',
+  alignCenter:'<path d="M4 6h16"/><path d="M7 10h10"/><path d="M4 14h16"/><path d="M7 18h10"/>',
+  alignRight:'<path d="M4 6h16"/><path d="M10 10h10"/><path d="M4 14h16"/><path d="M10 18h10"/>',
+  bold:'<path d="M6 4h7a4 4 0 0 1 0 8H6Z"/><path d="M6 12h8a4 4 0 0 1 0 8H6Z"/>',
+  italic:'<path d="M14 4h6"/><path d="M10 20H4"/><path d="M15 4 9 20"/>',
+  underline:'<path d="M6 4v6a6 6 0 0 0 12 0V4"/><path d="M4 20h16"/>',
+  strike:'<path d="M4 12h16"/><path d="M7 8a4 4 0 0 1 4-4h3a4 4 0 0 1 4 4"/><path d="M7 16a4 4 0 0 0 4 4h2a4 4 0 0 0 4-4"/>',
+  font:'<path d="M4 20 10 4h4l6 16"/><path d="M6.5 14h11"/>',
+  copy:'<rect x="8" y="8" width="13" height="13" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/>',
+  paste:'<rect x="6" y="5" width="12" height="17" rx="2"/><path d="M9 5V3h6v2"/><path d="M9 12h6"/><path d="M9 16h6"/>',
+  trash:'<path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 15H6L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/>',
+  arrowUp:'<path d="M12 19V5"/><path d="m5 12 7-7 7 7"/>',
+  arrowDown:'<path d="M12 5v14"/><path d="m5 12 7 7 7-7"/>',
+  arrowLeft:'<path d="M19 12H5"/><path d="m12 19-7-7 7-7"/>',
+  arrowRight:'<path d="M5 12h14"/><path d="m12 5 7 7-7 7"/>',
+  bringForward:'<path d="M12 3 4 9l8 6 8-6-8-6Z"/><path d="m4 15 8 6 8-6"/>',
+  sendBack:'<path d="m12 21 8-6-8-6-8 6 8 6Z"/><path d="m4 9 8-6 8 6"/>',
+  database:'<ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14c0 1.7 4 3 9 3s9-1.3 9-3V5"/><path d="M3 12c0 1.7 4 3 9 3s9-1.3 9-3"/>',
+  fileJson:'<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6"/><path d="M9 15c0 2 1 3 2 3s2-.5 2-2-1-2-2-2-2-.5-2-2 1-2 2-2 2 1 2 2"/>',
+  presentation:'<rect x="2" y="3" width="20" height="13" rx="1"/><path d="M12 16v5"/><path d="M8 21h8"/>',
+  replace:'<path d="M3 12a9 9 0 0 1 15-6l3 3"/><path d="M21 4v5h-5"/><path d="M21 12a9 9 0 0 1-15 6l-3-3"/><path d="M3 20v-5h5"/>',
+  check:'<path d="m4 12 5 5L20 6"/>',
+  info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><path d="M12 8h0"/>',
+  layout:'<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18"/><path d="M9 9v12"/>',
+  device:'<rect x="4" y="2" width="16" height="20" rx="2"/><path d="M11 18h2"/>',
+  shapes:'<path d="m12 2 4 7-4 7-4-7 4-7Z"/><circle cx="6" cy="17" r="3"/><rect x="15" y="14" width="6" height="6" rx="1"/>',
+  grid:'<rect x="3" y="3" width="18" height="18" rx="1"/><path d="M9 3v18"/><path d="M15 3v18"/><path d="M3 9h18"/><path d="M3 15h18"/>',
+  table:'<rect x="3" y="4" width="18" height="16" rx="1"/><path d="M3 10h18"/><path d="M9 4v16"/><path d="M15 10v10"/>',
+  chart:'<path d="M4 20V4"/><path d="M4 20h16"/><rect x="7" y="12" width="3" height="5"/><rect x="12" y="8" width="3" height="9"/><rect x="17" y="5" width="3" height="12"/>',
+  ruler:'<rect x="2" y="7" width="20" height="10" rx="1"/><path d="M6 7v4"/><path d="M10 7v3"/><path d="M14 7v4"/><path d="M18 7v3"/>',
+  focus:'<path d="M8 3H3v5"/><path d="M16 3h5v5"/><path d="M3 16v5h5"/><path d="M21 16v5h-5"/><circle cx="12" cy="12" r="3"/>',
+  help:'<circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3.4 2.3c-.7.3-.9.8-.9 1.7"/><path d="M12 17h0"/>',
+  settings:'<circle cx="12" cy="12" r="3"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.9 4.9 1.4 1.4"/><path d="m17.7 17.7 1.4 1.4"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m4.9 19.1 1.4-1.4"/><path d="m17.7 6.3 1.4-1.4"/>',
+  print:'<path d="M6 9V3h12v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M6 17h12v4H6z"/><path d="M17 13h0"/>',
+  camera:'<path d="M4 7h3l2-3h6l2 3h3a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1Z"/><circle cx="12" cy="13" r="3.5"/>',
+  palette:'<path d="M12 3a9 9 0 1 0 0 18h1.5a1.5 1.5 0 0 0 0-3H12a2 2 0 0 1 0-4h5a4 4 0 0 0 4-4 7 7 0 0 0-9-7Z"/><circle cx="7.5" cy="11" r="1"/><circle cx="10" cy="7" r="1"/><circle cx="15" cy="7.5" r="1"/>',
+  clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  repeat:'<path d="M17 2l3 3-3 3"/><path d="M3 11V9a4 4 0 0 1 4-4h13"/><path d="M7 22l-3-3 3-3"/><path d="M21 13v2a4 4 0 0 1-4 4H4"/>',
+  pause:'<path d="M8 4v16"/><path d="M16 4v16"/>',
+  eye:'<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/>',
+  eyeOff:'<path d="M3 3l18 18"/><path d="M10.6 6.2A9.8 9.8 0 0 1 12 6c6 0 10 6 10 6a17 17 0 0 1-2.5 3"/><path d="M6.3 7.6C3.6 9.3 2 12 2 12s4 6 10 6a9.7 9.7 0 0 0 3.7-.7"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/>',
+  lock:'<rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/>',
+  unlock:'<rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 7.5-2"/>',
+  rotate:'<path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/>',
+  flipH:'<path d="M12 3v18"/><path d="m8 7-5 5 5 5"/><path d="m16 7 5 5-5 5"/>',
+  distributeH:'<path d="M4 4v16"/><path d="M20 4v16"/><rect x="9" y="8" width="6" height="8" rx="1"/>',
+  distributeV:'<path d="M4 4h16"/><path d="M4 20h16"/><rect x="8" y="9" width="8" height="6" rx="1"/>',
+  sameW:'<rect x="3" y="7" width="18" height="10" rx="1"/><path d="M12 4v3"/><path d="M12 17v3"/>',
+  sameH:'<rect x="7" y="3" width="10" height="18" rx="1"/><path d="M4 12h3"/><path d="M17 12h3"/>',
+  alignTop:'<path d="M3 4h18"/><rect x="7" y="8" width="4" height="12" rx="1"/><rect x="13" y="8" width="4" height="8" rx="1"/>',
+  alignMiddle:'<path d="M3 12h18"/><rect x="7" y="6" width="4" height="12" rx="1"/><rect x="13" y="8" width="4" height="8" rx="1"/>',
+  alignBottom:'<path d="M3 20h18"/><rect x="7" y="4" width="4" height="12" rx="1"/><rect x="13" y="8" width="4" height="8" rx="1"/>',
+  notes:'<path d="M4 4h16v12l-4 4H4Z"/><path d="M16 20v-4h4"/><path d="M8 9h8"/><path d="M8 13h6"/>',
+  page:'<rect x="5" y="2" width="14" height="20" rx="2"/><path d="M9 7h6"/><path d="M9 11h6"/><path d="M9 15h4"/>',
+  brush:'<path d="M4 20c3 0 4-2 4-4 0-1-1-2-2-2s-2 1-2 2v4Z"/><path d="M8 14 19 3l2 2L10 16"/>',
+  target:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>',
+  keyboard:'<rect x="2" y="5" width="20" height="14" rx="2"/><path d="M6 9h0"/><path d="M10 9h0"/><path d="M14 9h0"/><path d="M18 9h0"/><path d="M7 13h10"/>',
+  code:'<path d="m8 8-4 4 4 4"/><path d="m16 8 4 4-4 4"/><path d="m14 4-4 16"/>',
+  spark:'<path d="m12 3 1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3Z"/><path d="m19 17 .8 2.2L22 20l-2.2.8L19 23l-.8-2.2L16 20l2.2-.8L19 17Z"/>',
+  moon:'<path d="M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5Z"/>',
+  sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.9 4.9 1.4 1.4"/><path d="m17.7 17.7 1.4 1.4"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m4.9 19.1 1.4-1.4"/><path d="m17.7 6.3 1.4-1.4"/>',
+  sort:'<path d="M4 6h10"/><path d="M4 12h7"/><path d="M4 18h4"/><path d="m17 8 3 3-3 3"/><path d="M20 11h-6"/>',
+  save:'<path d="M4 4h13l3 3v13H4Z"/><path d="M8 4v6h8V4"/><rect x="8" y="14" width="8" height="6"/>',
+  eraser:'<path d="M4 16 14 6a2 2 0 0 1 3 0l3 3a2 2 0 0 1 0 3l-7 7H8Z"/><path d="M4 20h16"/>',
+  list:'<path d="M9 6h11"/><path d="M9 12h11"/><path d="M9 18h11"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/>',
+  pointer:'<path d="m5 3 14 8-6 2-2 6L5 3Z"/>'
+};
+
+/* 语义色调：同类功能共享一个颜色，便于在功能区里快速识别 */
+const TONE_GROUPS = {
+  blue: ['layers','filePlus','folderOpen','save','fileJson','presentation','page','database','paste','upload','download'],
+  orange: ['type','font','shapes','image','brush','palette','camera','code','replace','edit','insert','table','chart'],
+  green: ['play','pause','spark','repeat','pointer','target','check','clock'],
+  violet: ['layout','sliders','settings','palette2','grid','rotate','flipH'],
+  red: ['trash','close','x','eraser','eyeOff','more'],
+  teal: ['alignLeft','alignCenter','alignRight','alignTop','alignMiddle','alignBottom','distributeH','distributeV','sameW','sameH','bringForward','sendBack','ruler','sort'],
+  indigo: ['history','undo','redo','copy','maximize','focus','panelLeft','device','moreH'],
+  slate: ['info','help','keyboard','print','moon','sun','eye','lock','unlock','notes','list','square','circle','plus','minus','chevronLeft','chevronRight','chevronDown','chevronUp','arrowUp','arrowDown','arrowLeft','arrowRight','italic','underline','strike','bold'],
+  wordBlue: ['paragraph','heading','listNum','quote','pageBreak','columns','pageSetup','wordFile','lineSpacing']
+};
+const EXTRA = {
+  paragraph:'<path d="M4 6h16"/><path d="M4 10h16"/><path d="M4 14h11"/><path d="M4 18h8"/>',
+  heading:'<path d="M4 5v14"/><path d="M12 5v14"/><path d="M4 12h8"/><path d="M16 9h5"/><path d="M16 14h5"/>',
+  listNum:'<path d="M10 6h10"/><path d="M10 12h10"/><path d="M10 18h10"/><path d="M3 6h2v4H3z"/><path d="M3 14h3l-3 4h3"/>',
+  quote:'<path d="M9 7H5a2 2 0 0 0-2 2v3a2 2 0 0 0 2 2h4v-7Z"/><path d="M20 7h-4a2 2 0 0 0-2 2v3a2 2 0 0 0 2 2h4v-7Z"/><path d="M3 17h6"/><path d="M14 17h6"/>',
+  pageBreak:'<path d="M3 8h18"/><path d="M3 16h18"/><path d="m8 5 4 3 4-3"/><path d="m8 19 4-3 4 3"/>',
+  columns:'<rect x="3" y="4" width="18" height="16" rx="1"/><path d="M12 4v16"/>',
+  pageSetup:'<rect x="4" y="2" width="16" height="20" rx="1"/><path d="M8 6h8"/><path d="M8 10h8"/><path d="M8 14h5"/>',
+  wordFile:'<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6"/><path d="M8 13h8"/><path d="M8 17h5"/>',
+  lineSpacing:'<path d="M4 5h12"/><path d="M4 10h12"/><path d="M4 15h12"/><path d="M4 20h12"/><path d="m19 4 2 3-2 3"/><path d="m19 14 2 3-2 3"/>',
+  txtFile:'<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6"/><path d="M8 12h8"/><path d="M8 16h8"/><path d="M8 20h5"/>',
+  wrap:'<path d="M4 6h16"/><path d="M4 10h13a3 3 0 0 1 0 6h-3"/><path d="m16 13-2 3 2 3"/><path d="M4 18h7"/>',
+  mono:'<path d="M4 5h16v14H4z"/><path d="M8 9 6 12l2 3"/><path d="m16 9 2 3-2 3"/><path d="m13 8-2 8"/>',
+  lineNum:'<path d="M8 6h12"/><path d="M8 12h12"/><path d="M8 18h12"/><path d="M3 6h1"/><path d="M3 12h1"/><path d="M3 18h1"/>',
+  encoding:'<path d="M4 6h16"/><path d="M4 12h10"/><path d="M4 18h13"/><circle cx="18" cy="14" r="3"/><path d="m20 16 2 2"/>'
+};
+TONE_GROUPS.wordBlue.push('paragraph','heading','listNum','quote','pageBreak','columns','pageSetup','wordFile','lineSpacing');
+TONE_GROUPS.violet.push('txtFile','wrap','mono','lineNum','encoding');
+Object.assign(P, EXTRA);
+const TONE_OF = {};
+for (const [tone, names] of Object.entries(TONE_GROUPS)) for (const n of names) TONE_OF[n] = tone;
+
+function iconTone(name) { return TONE_OF[name] || 'slate'; }
+const ICON_TONES = Object.keys(TONE_GROUPS);
+
+function icon(name, size = 18) {
+  const d = P[name] || P.info;
+  const tone = iconTone(name);
+  return `<svg class="ci" data-tone="${tone}" viewBox="0 0 24 24" width="${size}" height="${size}" aria-hidden="true">` +
+    `<rect class="ci-plate" x="0.8" y="0.8" width="22.4" height="22.4" rx="2"/>${d}</svg>`;
+}
+
+// 把 DOM 内所有 [data-icon] 替换为 SVG
+function hydrateIcons(root = document) {
+  root.querySelectorAll('[data-icon]').forEach(node => {
+    // 插入到最前面，保留按钮内已有的中文标签等子元素
+    node.insertAdjacentHTML('afterbegin', icon(node.dataset.icon, parseInt(node.dataset.iconSize || node.dataset.size, 10) || 18));
+    const label = node.dataset.label || node.getAttribute('title') || '';
+    if (label) node.setAttribute('aria-label', label);
+    node.removeAttribute('data-icon');
+  });
+}
+
+const ICON_NAMES = Object.keys(P);
+
+
+/* ---- src/model.js ---- */
+// 小展TXT工具 · 纯文本模型 + 集中状态 + 快照式撤销重做
+// TXT 不经过 OOXML，模型极简：一份字符串 + 显示偏好。
+const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
+
+/* 粉紫系主题：名称 / 主色 / 完整配色元数据 */
+const THEME_LIST = [
+  ['pinkviolet','粉紫（默认）','#9c4a9c',{ ribbon:'#ffffff', bg:'#f6eff6', panel:'#ffffff', line:'#e3d5e5', ink:'#2b2330' }],
+  ['lilac','淡丁香','#8a63c4',{ ribbon:'#ffffff', bg:'#f2eefa', panel:'#ffffff', line:'#ded5ee', ink:'#2b2330' }],
+  ['rose','玫瑰粉','#c2567e',{ ribbon:'#ffffff', bg:'#fbeef3', panel:'#ffffff', line:'#eed6e0', ink:'#2b2330' }],
+  ['orchid','兰花紫','#6f4fa8',{ ribbon:'#ffffff', bg:'#efecf8', panel:'#ffffff', line:'#dcd3ee', ink:'#2b2330' }],
+  ['mauve','藕荷','#a06a86',{ ribbon:'#ffffff', bg:'#f7f0f3', panel:'#ffffff', line:'#e6d8df', ink:'#2b2330' }],
+  ['plum','夜梅','#c07ad0',{ ribbon:'#241c2c', bg:'#17121d', panel:'#231b2b', line:'#3a2d45', ink:'#f0e6f5' }]
+];
+const themeInfo = k => THEME_LIST.find(t => t[0] === k) || THEME_LIST[0];
+
+const FONT_LIST = [
+  ['等宽（推荐）','Consolas, "Courier New", monospace'],
+  ['微软雅黑','"Microsoft YaHei", sans-serif'],
+  ['宋体','SimSun, serif'],
+  ['楷体','KaiTi, serif'],
+  ['系统字体','system-ui, sans-serif'],
+  ['文泉驿微米黑','"WenQuanYi Micro Hei", sans-serif']
+];
+
+function createDoc(title = '未命名文本') {
+  return { version: 1, id: uid(), title, text: '', updatedAt: Date.now(),
+    theme: 'pinkviolet', prefs: { fontSize: 14, fontFamily: FONT_LIST[0][1], wrap: true,
+      lineNumbers: true, mono: true, encoding: 'UTF-8', bom: false } };
+}
+const state = { doc: createDoc(), zoom: 100, dirty: false, focusMode: false, findTerm: '' };
+
+const listeners = new Set();
+let past = [], future = [];
+function subscribe(fn) { listeners.add(fn); return () => listeners.delete(fn); }
+function notify() { listeners.forEach(fn => fn(state)); }
+const clone = o => JSON.parse(JSON.stringify(o));
+function commit(mutator, { silent = false } = {}) {
+  past.push(clone(state.doc));
+  if (past.length > 50) past.shift();
+  future = [];
+  mutator(state.doc, state);
+  state.doc.updatedAt = Date.now();
+  state.dirty = true;
+  if (!silent) notify();
+  return state.doc;
+}
+function live(mutator) { mutator(state.doc, state); notify(); }
+function undo() { if (!past.length) return false; future.push(clone(state.doc)); state.doc = past.pop(); state.dirty = true; notify(); return true; }
+function redo() { if (!future.length) return false; past.push(clone(state.doc)); state.doc = future.pop(); state.dirty = true; notify(); return true; }
+function historyInfo() { return { undo: past.length, redo: future.length }; }
+function resetHistory() { past = []; future = []; }
+
+/* 归一化：读工程文件 / 缓存恢复时补齐字段，防止脏数据导致崩溃 */
+function normalizeDoc(raw) {
+  const d = raw && typeof raw === 'object' ? raw : createDoc();
+  const def = createDoc();
+  return { version: 1, id: d.id || uid(), title: d.title || '未命名文本',
+    text: typeof d.text === 'string' ? d.text : '',
+    updatedAt: d.updatedAt || Date.now(),
+    theme: THEME_LIST.some(t => t[0] === d.theme) ? d.theme : 'pinkviolet',
+    prefs: { ...def.prefs, ...(d.prefs || {}) } };
+}
+function replaceDoc(doc) { state.doc = normalizeDoc(doc); resetHistory(); state.dirty = false; notify(); }
+
+const stats = text => {
+  const s = String(text || '');
+  return { chars: s.length, charsNoSpace: s.replace(/\s/g, '').length,
+    lines: s ? s.split(/\r\n|\r|\n/).length : 0,
+    paragraphs: s ? s.split(/\n\s*\n/).filter(x => x.trim()).length : 0,
+    words: s ? (s.match(/[A-Za-z0-9_]+|[\u4e00-\u9fa5]/g) || []).length : 0,
+    bytes: new TextEncoder().encode(s).length };
+};
+
+
+/* ---- src/render.js ---- */
+// 渲染：文本区 + 行号栏 + 状态栏 + 属性检查器
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&apos;' }[c]));
+
+function renderEditor(force = false) {
+  const ta = $('editor'), p = state.doc.prefs, s = stats(state.doc.text);
+  if (force || document.activeElement !== ta) ta.value = state.doc.text;
+  ta.style.fontSize = (p.fontSize * state.zoom / 100) + 'px';
+  ta.style.fontFamily = p.fontFamily;
+  ta.wrap = p.wrap ? 'soft' : 'off';
+  $('gutter').hidden = !p.lineNumbers;
+  if (p.lineNumbers) {
+    const lines = state.doc.text ? state.doc.text.split(/\r\n|\r|\n/).length : 1;
+    $('gutter').innerHTML = Array.from({ length: lines }, (_, i) => `<div>${i + 1}</div>`).join('');
+    $('gutter').style.fontSize = (p.fontSize * state.zoom / 100) + 'px';
+    $('gutter').style.lineHeight = ta.style.lineHeight = (p.fontSize * 1.55 * state.zoom / 100) + 'px';
+  }
+  $('editorArea').classList.toggle('mono', !!p.mono);
+  $('statusRight').textContent = `${s.chars} 字符 · ${s.lines} 行 · ${s.words} 词 · ${s.bytes} B`;
+  $('zoomLabel').textContent = state.zoom + '%';
+}
+function syncGutterScroll() { $('gutter').scrollTop = $('editor').scrollTop; }
+
+function renderInspector() {
+  const p = state.doc.prefs, s = stats(state.doc.text);
+  $('inspectorBody').innerHTML = `<div class="insp-section-title">显示</div>
+    <div class="field"><label class="field-label">字号（px）</label><input type="number" data-p="fontSize" min="10" max="32" value="${p.fontSize}"></div>
+    <div class="field"><label class="field-label">字体</label><select data-p="fontFamily">${FONT_LIST.map(([n,v]) => `<option value="${esc(v)}" ${p.fontFamily === v ? 'selected' : ''}>${n}</option>`).join('')}</select></div>
+    <div class="btn-row"><button class="btn ${p.wrap ? 'on' : ''}" data-act="wrap">自动换行</button>
+      <button class="btn ${p.lineNumbers ? 'on' : ''}" data-act="lineNumbers">行号</button>
+      <button class="btn ${p.mono ? 'on' : ''}" data-act="mono">等宽</button></div>
+    <div class="insp-section-title">文件</div>
+    <div class="field"><label class="field-label">文档标题</label><input type="text" data-doc="title" value="${esc(state.doc.title)}"></div>
+    <div class="field"><label class="field-label">编码</label><select data-p="encoding"><option ${p.encoding === 'UTF-8' ? 'selected' : ''}>UTF-8</option><option ${p.encoding === 'GBK' ? 'selected' : ''}>GBK</option></select></div>
+    <div class="btn-row"><button class="btn ${p.bom ? 'on' : ''}" data-act="bom">UTF-8 BOM</button></div>
+    <div class="insp-section-title">统计</div>
+    <div class="kv"><span>字符 / 去空白</span><span>${s.chars} / ${s.charsNoSpace}</span></div>
+    <div class="kv"><span>行数 / 段落</span><span>${s.lines} / ${s.paragraphs}</span></div>
+    <div class="kv"><span>词数 / 字节</span><span>${s.words} / ${s.bytes}</span></div>
+    <div class="insp-section-title">工具</div>
+    <div class="btn-row"><button class="btn" data-act="trim">去行尾空格</button><button class="btn" data-act="blank">删空行</button></div>
+    <div class="btn-row" style="margin-top:6px"><button class="btn" data-act="upper">全大写</button><button class="btn" data-act="lower">全小写</button></div>
+    <div class="insp-section-title">主题</div>
+    <div id="inspThemes">${THEME_LIST.map(([k,n,c]) => `<button class="ht ${state.doc.theme === k ? 'on' : ''}" data-htheme="${k}"><i style="background:${c}"></i>${n}</button>`).join('')}</div>`;
+}
+function renderAll(force = false) { renderEditor(force); renderInspector(); }
+
+
+/* ---- src/editor.js ---- */
+// 交互：文本输入防抖同步、行号滚动、Tab 缩进、撤销重做、快捷键
+
+function initEditor(ctx) {
+  const ta = $('editor');
+  let timer = null;
+  const sync = () => {
+    clearTimeout(timer);
+    timer = setTimeout(() => {
+      if (ta.value === state.doc.text) return;
+      commit(d => { d.text = ta.value; }, { silent: true });
+      syncGutterScroll(); ctx.autosave.touch(); renderEditor();
+      renderInspector();
+    }, 400);
+  };
+  ta.addEventListener('input', sync);
+  ta.addEventListener('scroll', syncGutterScroll);
+  ta.addEventListener('keydown', ev => {
+    if (ev.key === 'Tab') {
+      ev.preventDefault();
+      const a = ta.selectionStart, b = ta.selectionEnd;
+      ta.setRangeText('    ', a, b, 'end');
+      sync(); ctx.autosave.touch();
+    }
+    if (ev.key === 'Escape') ta.blur();
+  });
+  document.addEventListener('keydown', ev => {
+    const mod = ev.ctrlKey || ev.metaKey;
+    if (!mod) return;
+    const k = ev.key.toLowerCase();
+    if (k === 's') { ev.preventDefault(); ctx.onAction('saveNow'); }
+    else if (k === 'z' || k === 'y') { ev.preventDefault(); ctx.onAction(ev.shiftKey || k === 'y' ? 'redo' : 'undo'); return; }
+    else if (k === 'k') { ev.preventDefault(); ctx.onAction('cmdSearch'); }
+    else if (k === 'f') { ev.preventDefault(); ctx.onAction('find'); }
+  });
+  return { sync, focus: () => ta.focus() };
+}
+
+
+/* ---- src/storage.js ---- */
+// 本地双保险：IndexedDB 自动落盘 + 时间戳快照 + 文稿库（TXT 工具）
+const recOf = doc => ({ id: doc.id, title: doc.title, updatedAt: doc.updatedAt, blocks: (doc.text || '').split(/\n/).length, doc: JSON.parse(JSON.stringify(doc)) });
+const DB = 'xiaozhan-txt', STORE = 'kv', VERSION = 1;
+let dbp = null;
+function db() {
+  if (dbp) return dbp;
+  dbp = new Promise((res, rej) => {
+    const q = indexedDB.open(DB, VERSION);
+    q.onupgradeneeded = () => { const d = q.result; if (!d.objectStoreNames.contains(STORE)) d.createObjectStore(STORE); };
+    q.onsuccess = () => res(q.result);
+    q.onerror = () => rej(q.error);
+  });
+  return dbp;
+}
+async function put(k, v) { const d = await db(); return new Promise((res, rej) => { const t = d.transaction(STORE, 'readwrite'); t.objectStore(STORE).put(v, k); t.oncomplete = res; t.onerror = () => rej(t.error); }); }
+async function get(k) { const d = await db(); return new Promise((res, rej) => { const t = d.transaction(STORE, 'readonly'); const q = t.objectStore(STORE).get(k); q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error); }); }
+async function del(k) { const d = await db(); return new Promise(res => { const t = d.transaction(STORE, 'readwrite'); t.objectStore(STORE).delete(k); t.oncomplete = res; }); }
+async function keys() { const d = await db(); return new Promise(res => { const t = d.transaction(STORE, 'readonly'); const q = t.objectStore(STORE).getAllKeys(); q.onsuccess = () => res(q.result); }); }
+
+const loadCurrent = () => get('current');
+const clearCurrent = () => del('current');
+async function saveCurrent(doc, silent = false) { await put('current', doc); if (!silent) await syncLibrary(doc); }
+async function snapshot(doc, label = '自动快照') {
+  const list = (await get('snaps')) || [];
+  list.unshift({ id: 's' + Date.now(), label, at: Date.now(), doc: JSON.parse(JSON.stringify(doc)) });
+  await put('snaps', list.slice(0, 20));
+}
+const listSnapshots = async () => (await get('snaps')) || [];
+async function deleteSnapshot(id) { await put('snaps', (await listSnapshots()).filter(s => s.id !== id)); }
+async function syncLibrary(doc) {
+  const list = (await get('library')) || [];
+  const i = list.findIndex(x => x.id === doc.id);
+  const rec = recOf(doc);
+  if (i >= 0) list[i] = rec; else list.unshift(rec);
+  await put('library', list.slice(0, 30));
+}
+const listLibrary = async () => (await get('library')) || [];
+async function deleteLibrary(id) { await put('library', (await listLibrary()).filter(x => x.id !== id)); }
+async function storageEstimate() { try { return await navigator.storage?.estimate?.(); } catch { return null; } }
+async function makeAutosave(getDoc, onToast) {
+  let timer = null, edits = 0, lastSnap = Date.now();
+  const flush = async () => { if (timer) { clearTimeout(timer); timer = null; } try { await saveCurrent(getDoc()); } catch (e) { onToast?.('浏览器存储不可用，请导出 DOCX 保存'); } };
+  const touch = () => {
+    clearTimeout(timer);
+    timer = setTimeout(async () => { await flush(); edits++; if (edits >= 8 || Date.now() - lastSnap > 60000) { await checkpoint(); } }, 400);
+  };
+  const checkpoint = async (label) => { await snapshot(getDoc(), label || '自动快照'); edits = 0; lastSnap = Date.now(); };
+  return { flush, touch, checkpoint };
+}
+
+
+/* ---- src/main.js ---- */
+// 主界面：Ribbon / 命令分发 / 主页 / 弹窗 / 导入导出 / 自动保存
+
+hydrateIcons();
+const escText = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&apos;' }[c]));
+const safeName = s => String(s || '未命名文本').replace(/[\\/:*?"<>|]/g, '_');
+const fmtTime = t => new Date(t).toLocaleString('zh-CN', { month:'2-digit', day:'2-digit', hour:'2-digit', minute:'2-digit' });
+let toastTimer = null;
+function toast(msg) { const t = $('toast'); t.textContent = msg; t.hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => t.hidden = true, 2400); }
+
+function showModal(title, html) {
+  $('modalTitle').textContent = title; $('modalBody').innerHTML = html;
+  $('modal').hidden = false; hydrateIcons($('modalBody'));
+}
+function closeModal() { $('modal').hidden = true; $('popover').hidden = true; }
+$('btnModalClose').addEventListener('click', closeModal);
+$('modal').addEventListener('click', ev => { if (ev.target.id === 'modal') closeModal(); });
+
+const B = (cmd, ic, label) => [cmd, ic, label];
+const RIBBON = {
+  '开始': [
+    ['剪贴板', [B('undo','undo','撤销'), B('redo','redo','重做'), B('copy','copy','复制全文'), B('paste','paste','粘贴')]],
+    ['字体', [B('font','font','字体'), B('fontSize','type','字号'), B('mono','mono','等宽')]],
+    ['段落', [B('wrap','wrap','自动换行'), B('lineNumbers','lineNum','行号'), B('trim','eraser','去行尾空格'), B('blank','minus','删空行')]],
+    ['编辑', [B('find','list','查找替换'), B('selectAll','focus','全选'), B('stats','info','字数统计'), B('clear','trash','清空')]]
+  ],
+  '插入': [
+    ['内容', [B('insertTime','clock','插入时间'), B('insertDate','clock','插入日期'), B('insertLine','plus','插入分隔线')]],
+    ['文稿', [B('library','folderOpen','文稿库'), B('export','download','导出')]]
+  ],
+  '视图': [
+    ['显示', [B('zoom','maximize','缩放'), B('lineNumbers','lineNum','行号'), B('wrap','wrap','换行'), B('focus','focus','专注模式')]],
+    ['工具', [B('cmdSearch','target','命令搜索'), B('help','keyboard','快捷键'), B('stats','info','字数统计')]]
+  ],
+  '审阅': [
+    ['校对', [B('upper','type','转大写'), B('lower','type','转小写'), B('props','save','文档属性')]],
+    ['文稿', [B('library','folderOpen','文稿库'), B('snapshots','history','历史快照')]],
+    ['信息', [B('about','info','关于'), B('print','print','打印')]]
+  ],
+  '帮助': [
+    ['帮助', [B('help','keyboard','快捷键'), B('about','info','关于')]],
+    ['保存', [B('export','download','导出'), B('saveNow','save','立即保存')]],
+    ['文稿', [B('library','folderOpen','文稿库'), B('snapshots','history','历史快照')]]
+  ]
+};
+const TAB_NAMES = ['文件', ...Object.keys(RIBBON)];
+let activeTab = '开始';
+function renderRibbon(tab) {
+  if (tab !== '文件') activeTab = tab;
+  $('ribbonTabs').innerHTML = TAB_NAMES.map(n => `<button class="ribbon-tab ${n === '文件' ? 'file-tab' : ''} ${n === activeTab ? 'on' : ''}" data-tab="${n}">${n}</button>`).join('');
+  $('commandbar').innerHTML = (RIBBON[activeTab] || []).map(([cap, btns]) =>
+    `<div class="cmd-group"><div class="cmd-buttons">${btns.map(([cmd, ic, label]) =>
+      `<button class="cbtn" data-cmd="${cmd}" data-icon="${ic}" data-label="${label}" aria-label="${label}"><span class="lbl">${label}</span></button>`).join('')}</div><span class="cmd-caption">${cap}</span></div>`).join('');
+  hydrateIcons($('commandbar'));
+}
+renderRibbon('开始');
+$('ribbonTabs').addEventListener('click', ev => {
+  const t = ev.target.closest('[data-tab]'); if (!t) return;
+  $('popover').hidden = true;
+  if (t.dataset.tab === '文件') return openFileMenu();
+  renderRibbon(t.dataset.tab);
+});
+
+const CMD_POP = new Set(['font','fontSize','zoom','export','theme']);
+let popOwner = null;
+function popList(title, items, kind) {
+  const p = $('popover');
+  p.innerHTML = `<div class="popover-title">${title}</div><div class="pop-list">${items.map(([ic, label, val]) =>
+    `<button data-pop="${kind}:${val}" aria-label="${label}">${icon(ic, 16)}<span>${label}</span></button>`).join('')}</div>`;
+  p.hidden = false; hydrateIcons(p);
+}
+$('commandbar').addEventListener('click', ev => {
+  const btn = ev.target.closest('[data-cmd]'); if (!btn) return;
+  const cmd = btn.dataset.cmd;
+  if (CMD_POP.has(cmd)) {
+    if (!$('popover').hidden && popOwner === cmd) { $('popover').hidden = true; return; }
+    popOwner = cmd;
+    const P = {
+      font: () => popList('字体', FONT_LIST.map(([n,v]) => ['font', n, v]), 'font'),
+      fontSize: () => popList('字号', [12,13,14,15,16,18,20,24,28].map(n => ['type', n + ' px', n]), 'sz'),
+      zoom: () => popList('缩放', [80,90,100,120,150].map(n => ['maximize', n + '%', n]), 'zoom'),
+      export: () => popList('导出', [['download','导出 TXT','txt'],['download','导出工程 JSON','json'],['print','打印','print']], 'exp'),
+      theme: () => popList('界面配色', THEME_LIST.map(([k,n]) => ['palette', n, k]), 'theme')
+    };
+    (P[cmd] || (() => {}))(); return;
+  }
+  $('popover').hidden = true;
+  runCmd(cmd);
+});
+$('popover').addEventListener('click', ev => {
+  const b = ev.target.closest('[data-pop]'); if (!b) return;
+  const [kind, val] = b.dataset.pop.split(/:(.*)/s);
+  $('popover').hidden = true;
+  applyPop(kind, val);
+});
+function applyPop(kind, val) {
+  const M = {
+    font: () => setPref('fontFamily', val), sz: () => setPref('fontSize', Number(val)),
+    zoom: () => { state.zoom = Number(val); renderAll(); },
+    theme: () => applyTheme(val),
+    exp: () => ({ txt: doExportTxt, json: doExportJson, print: () => window.print() })[val]?.()
+  };
+  M[kind]?.();
+}
+function setPref(k, v) { commit(d => { d.prefs[k] = v; }); renderAll(); autosave.touch(); }
+
+function runCmd(cmd) {
+  const ta = $('editor');
+  switch (cmd) {
+    case 'undo': case 'redo': { const ok = cmd === 'undo' ? undo() : redo(); if (ok) afterChange(true); break; }
+    case 'copy': navigator.clipboard?.writeText(ta.value).then(() => toast('已复制全文')).catch(() => toast('复制失败')); break;
+    case 'paste': navigator.clipboard?.readText().then(t => { commit(d => { d.text = t; }); afterChange(true); toast('已粘贴'); }).catch(() => toast('粘贴失败')); break;
+    case 'mono': setPref('mono', !state.doc.prefs.mono); break;
+    case 'wrap': setPref('wrap', !state.doc.prefs.wrap); break;
+    case 'lineNumbers': setPref('lineNumbers', !state.doc.prefs.lineNumbers); break;
+    case 'trim': transform(t => t.split(/\n/).map(l => l.replace(/[ \t]+$/, '')).join('\n'), '已去除行尾空格'); break;
+    case 'blank': transform(t => t.split(/\n/).filter(l => l.trim()).join('\n'), '已删除空行'); break;
+    case 'upper': transform(t => t.toUpperCase(), '已转大写'); break;
+    case 'lower': transform(t => t.toLowerCase(), '已转小写'); break;
+    case 'clear': if (!ta.value) return; if (confirm('清空当前文本？可用撤销恢复')) transform(() => '', '已清空'); break;
+    case 'selectAll': ta.focus(); ta.select(); break;
+    case 'insertTime': insert(new Date().toLocaleTimeString('zh-CN')); break;
+    case 'insertDate': insert(new Date().toLocaleDateString('zh-CN')); break;
+    case 'insertLine': insert('\n' + '─'.repeat(40) + '\n'); break;
+    case 'focus': state.focusMode = !state.focusMode; document.body.classList.toggle('focus-mode', state.focusMode); toast(state.focusMode ? '专注模式：Esc 退出' : '已退出专注模式'); break;
+    case 'inspector': $('inspector').classList.toggle('collapsed'); break;
+    case 'help': openHelp(); break;
+    case 'about': openAbout(); break;
+    case 'props': openProps(); break;
+    case 'stats': openStats(); break;
+    case 'print': window.print(); break;
+    case 'saveNow': (async () => { await autosave.checkpoint('手动检查点'); await autosave.flush(); toast('已写入浏览器并生成快照'); })(); break;
+    case 'library': openLibrary(); break;
+    case 'snapshots': openSnapshots(); break;
+    case 'find': openFind(); break;
+    case 'cmdSearch': openCmdSearch(); break;
+  }
+}
+function transform(fn, msg) { commit(d => { d.text = fn(d.text); }); afterChange(true); toast(msg); }
+function insert(t) {
+  const ta = $('editor'), a = ta.selectionStart, b = ta.selectionEnd;
+  ta.setRangeText(t, a, b, 'end');
+  commit(d => { d.text = ta.value; }, { silent: true });
+  afterChange(true);
+}
+function applyTheme(key) {
+  if (!THEME_LIST.some(t => t[0] === key)) return;
+  commit(d => { d.theme = key; }); paintTheme(); autosave.touch(); toast('界面配色：' + themeInfo(key)[1]);
+}
+function paintTheme() {
+  const t = themeInfo(state.doc.theme), m = t[3], root = document.documentElement;
+  root.style.setProperty('--brand', t[2]);
+  root.style.setProperty('--ribbon', m.ribbon); root.style.setProperty('--bg', m.bg);
+  root.style.setProperty('--panel', m.panel); root.style.setProperty('--line', m.line);
+  root.style.setProperty('--ink', m.ink);
+  document.body.classList.toggle('night', state.doc.theme === 'plum');
+}
+
+function downloadBlob(blob, name) {
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+}
+function doExportTxt() {
+  const p = state.doc.prefs, text = state.doc.text;
+  const parts = [];
+  if (p.bom && p.encoding === 'UTF-8') parts.push(new Uint8Array([0xEF, 0xBB, 0xBF]));
+  if (p.encoding === 'GBK') {
+    // 浏览器 TextEncoder 仅支持 UTF-8；GBK 用纯 JS 不做编码，回退 UTF-8 并明确提示
+    toast('当前环境不支持 GBK 编码写入，已按 UTF-8 导出');
+  }
+  parts.push(new TextEncoder().encode(text));
+  downloadBlob(new Blob(parts, { type: 'text/plain;charset=utf-8' }), safeName(state.doc.title) + '.txt');
+  toast('TXT 已导出');
+}
+function doExportJson() { downloadBlob(new Blob([JSON.stringify(state.doc, null, 2)], { type:'application/json' }), safeName(state.doc.title) + '.json'); toast('工程文件已导出'); }
+$('fileTxt').addEventListener('change', async ev => {
+  const f = ev.target.files[0]; ev.target.value = ''; if (!f) return;
+  try {
+    await autosave.checkpoint('导入前自动备份');
+    const buf = await f.arrayBuffer();
+    let text = new TextDecoder('utf-8', { fatal: false }).decode(buf);
+    if (text.includes('\uFFFD')) text = new TextDecoder('gbk').decode(buf);
+    replaceDoc({ ...createDoc(f.name.replace(/\.(txt|text|md|log|csv)$/i, '')), text });
+    await autosave.flush(); paintTheme(); afterChange(true);
+    $('restoreBar').hidden = true; toast(`已打开 ${stats(text).lines} 行文本`);
+  } catch (err) { toast('打开失败：' + err.message); }
+});
+$('fileJson').addEventListener('change', async ev => {
+  const f = ev.target.files[0]; ev.target.value = ''; if (!f) return;
+  try { replaceDoc(JSON.parse(await f.text())); await autosave.flush(); paintTheme(); afterChange(true); toast('工程文件已导入'); }
+  catch { toast('导入失败：不是有效的工程文件'); }
+});
+document.addEventListener('dragover', ev => ev.preventDefault());
+document.addEventListener('drop', ev => {
+  ev.preventDefault(); const f = ev.dataTransfer?.files?.[0]; if (!f) return;
+  const dt = new DataTransfer(); dt.items.add(f);
+  const input = /\.json$/i.test(f.name) ? $('fileJson') : $('fileTxt');
+  input.files = dt.files; input.dispatchEvent(new Event('change'));
+});
+
+/* 主页 */
+function openHome() { document.body.classList.add('home-on'); $('homeView').hidden = false; drawHomeDecks('');
+  $('homeThemes').innerHTML = THEME_LIST.map(([k,n,c]) => `<button class="ht ${state.doc.theme === k ? 'on' : ''}" data-htheme="${k}"><i style="background:${c}"></i>${n}</button>`).join(''); }
+function closeHome() { document.body.classList.remove('home-on'); $('homeView').hidden = true; }
+$('brandBtn').addEventListener('click', () => $('homeView').hidden ? openHome() : closeHome());
+$('btnHomeBack').addEventListener('click', closeHome);
+$('homeView').addEventListener('click', async ev => {
+  const t = ev.target.closest('[data-htheme]'); if (t) { applyTheme(t.dataset.htheme); openHome(); return; }
+  const q = ev.target.closest('[data-hquick]');
+  if (q) { const a = q.dataset.hquick; closeHome();
+    if (a === 'new') { await autosave.checkpoint('新建前自动备份'); replaceDoc(createDoc()); autosave.touch(); paintTheme(); afterChange(true); toast('已新建空白文本'); }
+    else if (a === 'open') $('fileTxt').click();
+    else if (a === 'print') window.print();
+    else if (a === 'snapshots') openSnapshots();
+    else if (a === 'txt') doExportTxt();
+    else if (a === 'json') doExportJson();
+    else if (a === 'library') openLibrary();
+    else if (a === 'search') $('homeSearch').focus();
+    return; }
+  const o = ev.target.closest('[data-hopen]');
+  if (o) { const rec = (await listLibrary()).find(x => x.id === o.dataset.hopen); if (rec) { await autosave.checkpoint('打开文稿前自动备份'); replaceDoc(rec.doc); await autosave.flush(); closeHome(); paintTheme(); afterChange(true); toast('已打开：' + rec.title); } }
+});
+$('homeSearch').addEventListener('input', ev => drawHomeDecks(ev.target.value));
+async function drawHomeDecks(term) {
+  const list = (await listLibrary()).filter(x => !term || x.title.toLowerCase().includes(term.toLowerCase()));
+  $('homeDecks').innerHTML = list.length ? list.map(d =>
+    `<div class="deck-row"><div class="deck-ic">${icon('txtFile',18)}</div><div class="deck-meta"><strong>${escText(d.title)}</strong>
+     <small>${fmtTime(d.updatedAt)} · ${d.blocks} 行</small></div><button class="btn btn-sm btn-primary" data-hopen="${d.id}">打开</button></div>`).join('')
+    : `<div class="insp-empty">${icon('folderOpen',26)}<div>还没有已保存的文本<br>编辑内容后会自动收录</div></div>`;
+  hydrateIcons($('homeDecks'));
+}
+
+/* 弹窗内容 */
+function openHelp() {
+  const keys = [['Ctrl + S','立即保存'],['Ctrl + Z / Y','撤销 / 重做'],['Ctrl + K','命令搜索'],
+    ['Ctrl + F','查找替换'],['Tab','插入四个空格'],['Esc','退出编辑 / 关闭弹窗']];
+  showModal('快捷键', `<div class="keys">${keys.map(([k,d]) => `<span>${d}</span><kbd>${k}</kbd>`).join('')}</div>`);
+}
+async function openAbout() {
+  const est = await storageEstimate();
+  showModal('关于本软件', `<div class="about"><div class="about-name">小展TXT工具</div>
+    <div class="about-by">共展方山工作室自研TXT工具</div>
+    <div class="kv"><span>版本</span><span>1.0</span></div>
+    <div class="kv"><span>运行方式</span><span>纯前端 · 离线 · 单文件</span></div>
+    <div class="kv"><span>底层</span><span>与 PPT / Word 工具共用界面与存储架构</span></div>
+    ${est ? `<div class="kv"><span>已用存储</span><span>${(est.usage/1024).toFixed(0)} KB</span></div>` : ''}
+    <div class="hint" style="margin-top:10px">零依赖、零联网、零广告、无账号；数据仅保存在本机浏览器与导出的 TXT 中。TXT 为纯文本，不经过 OOXML / ZIP。</div></div>`);
+}
+function openProps() {
+  const d = state.doc, s = stats(d.text);
+  showModal('文档属性', `<div class="field"><label class="field-label">标题</label><input type="text" data-doc="title" value="${escText(d.title)}"></div>
+    <div class="insp-section-title">统计</div>
+    <div class="kv"><span>字符 / 去空白</span><span>${s.chars} / ${s.charsNoSpace}</span></div>
+    <div class="kv"><span>行数 / 段落</span><span>${s.lines} / ${s.paragraphs}</span></div>
+    <div class="kv"><span>词数 / 字节</span><span>${s.words} / ${s.bytes}</span></div>
+    <div class="kv"><span>编码 / BOM</span><span>${d.prefs.encoding} / ${d.prefs.bom ? '开' : '关'}</span></div>
+    <div class="hint">TXT 是纯文本格式，不写入样式与元数据；字体、行号、主题只影响本地显示。</div>`);
+}
+function openStats() {
+  const s = stats(state.doc.text);
+  showModal('字数统计', `<div class="kv"><span>字符</span><span>${s.chars}</span></div>
+    <div class="kv"><span>行数</span><span>${s.lines}</span></div><div class="kv"><span>段落</span><span>${s.paragraphs}</span></div>
+    <div class="kv"><span>词数</span><span>${s.words}</span></div><div class="kv"><span>字节</span><span>${s.bytes}</span></div>
+    <div class="kv"><span>预计阅读</span><span>${Math.max(1, Math.ceil(s.words / 400))} 分钟</span></div>`);
+}
+async function openSnapshots() {
+  const list = await listSnapshots();
+  showModal('历史快照', (list.length ? list.map(s =>
+    `<div class="snap-item"><div class="snap-meta"><div class="snap-time">${escText(s.label)}</div>
+     <div class="snap-sub">${fmtTime(s.at)} · ${stats(s.doc.text).chars} 字符</div></div>
+     <div class="snap-actions"><button class="btn btn-sm btn-primary" data-snap="restore:${s.id}">恢复</button>
+     <button class="btn btn-sm" data-snap="export:${s.id}">导出</button><button class="btn btn-sm danger" data-snap="del:${s.id}">删除</button></div></div>`).join('')
+    : `<div class="insp-empty">${icon('history',26)}<div>暂无快照<br>编辑会自动留下检查点</div></div>`) +
+    `<div class="menu-sep"></div><div class="hint">共 ${list.length} 份，最多保留 20 份；快照不计入主页「已保存的文稿」。</div>`);
+}
+async function openLibrary() {
+  const list = await listLibrary();
+  showModal('文稿库', (list.length ? list.map(d =>
+    `<div class="snap-item"><div class="snap-meta"><div class="snap-time">${escText(d.title)}</div>
+     <div class="snap-sub">${fmtTime(d.updatedAt)} · ${d.blocks} 行</div></div>
+     <div class="snap-actions"><button class="btn btn-sm btn-primary" data-lib="open:${d.id}">打开</button>
+     <button class="btn btn-sm danger" data-lib="del:${d.id}">删除</button></div></div>`).join('')
+    : `<div class="insp-empty">${icon('folderOpen',26)}<div>文稿库还是空的</div></div>`));
+}
+function openFind() {
+  showModal('查找替换', `<div class="field"><label class="field-label">查找</label><input type="text" id="findA" placeholder="输入关键词"></div>
+    <div class="field"><label class="field-label">替换为</label><input type="text" id="findB" placeholder="留空则只查找"></div>
+    <div class="btn-row"><button class="btn btn-primary" data-menu="doFind">查找</button><button class="btn" data-menu="doReplace">全部替换</button></div>
+    <div id="findResult" class="hint"></div>`);
+}
+function doFindReplace(replace) {
+  const a = $('findA')?.value || '', b = $('findB')?.value || '';
+  if (!a) return toast('请输入查找内容');
+  const t = state.doc.text;
+  const n = t.split(a).length - 1;
+  if (replace && n) { commit(d => { d.text = d.text.split(a).join(b); }); afterChange(true); }
+  const el = $('findResult'); if (el) el.textContent = replace ? `已替换 ${n} 处` : `找到 ${n} 处`;
+}
+function openCmdSearch() {
+  const items = [];
+  for (const [tab, groups] of Object.entries(RIBBON)) for (const [, btns] of groups)
+    for (const [cmd, ic, label] of btns) items.push({ cmd, ic, label, tab });
+  showModal('命令搜索', `<div class="field"><input type="text" id="cmdQ" placeholder="输入中文命令名（如 行号 / 导出 / 快照）" autocomplete="off"></div>
+    <div class="menu-list" id="cmdList">${items.map(x => `<button class="menu-item" data-cs="${x.cmd}" data-tabj="${x.tab}" data-kw="${escText(x.label + x.tab)}" aria-label="${x.label}">${icon(x.ic,16)}<span>${x.label}<small>${x.tab} · 命令</small></span></button>`).join('')}</div>`);
+  $('cmdQ')?.focus();
+}
+function openFileMenu() {
+  showModal('文件', `<div class="menu-list">
+    <button class="menu-item" data-menu="new"><span>新建空白文本<small>自动留下快照</small></span></button>
+    <button class="menu-item" data-menu="open"><span>打开 TXT<small>导入外部纯文本</small></span></button>
+    <button class="menu-item" data-menu="exportTxt"><span>导出 TXT<small>UTF-8 纯文本</small></span></button>
+    <button class="menu-item" data-menu="exportJson"><span>导出工程 JSON<small>可再次导入继续编辑</small></span></button>
+    <button class="menu-item" data-menu="print"><span>打印<small>使用浏览器打印对话框</small></span></button>
+    <button class="menu-item" data-menu="snapshots"><span>历史快照<small>恢复到任意时间点</small></span></button>
+    <button class="menu-item" data-menu="props"><span>文档属性与统计</span></button></div>`);
+}
+
+$('modalBody').addEventListener('click', async ev => {
+  const cs = ev.target.closest('[data-cs]');
+  if (cs) { closeModal(); renderRibbon(cs.dataset.tabj); runCmd(cs.dataset.cs); return; }
+  const snap = ev.target.closest('[data-snap]');
+  if (snap) {
+    const [act, id] = snap.dataset.snap.split(':');
+    const s = (await listSnapshots()).find(x => x.id === id);
+    if (act === 'del') { await deleteSnapshot(id); openSnapshots(); return; }
+    if (act === 'export') { downloadBlob(new Blob([s.doc.text], { type:'text/plain;charset=utf-8' }), safeName(s.doc.title) + '-快照.txt'); return; }
+    if (act === 'restore' && s) { await autosave.checkpoint('恢复前自动备份'); replaceDoc(s.doc); await autosave.flush(); closeModal(); paintTheme(); afterChange(true); toast('已恢复快照'); }
+    return;
+  }
+  const lib = ev.target.closest('[data-lib]');
+  if (lib) {
+    const [act, id] = lib.dataset.lib.split(':');
+    if (act === 'del') { await deleteLibrary(id); openLibrary(); return; }
+    const rec = (await listLibrary()).find(x => x.id === id);
+    if (rec) { await autosave.checkpoint('打开文稿前自动备份'); replaceDoc(rec.doc); await autosave.flush(); closeModal(); paintTheme(); afterChange(true); toast('已打开：' + rec.title); }
+    return;
+  }
+  const b = ev.target.closest('[data-menu]'); if (!b) return;
+  const act = b.dataset.menu;
+  if (act === 'doFind' || act === 'doReplace') { doFindReplace(act === 'doReplace'); return; }
+  closeModal();
+  const map = { new: async () => { await autosave.checkpoint('新建前自动备份'); replaceDoc(createDoc()); autosave.touch(); paintTheme(); afterChange(true); toast('已新建空白文本'); },
+    open: () => $('fileTxt').click(), exportTxt: doExportTxt, exportJson: doExportJson,
+    print: () => window.print(), snapshots: openSnapshots, props: openProps };
+  map[act]?.();
+});
+$('modalBody').addEventListener('input', ev => {
+  const q = ev.target.closest('#cmdQ');
+  if (q) { const v = q.value.trim().toLowerCase(); $('modalBody').querySelectorAll('[data-cs]').forEach(x => x.hidden = !!v && !x.dataset.kw.toLowerCase().includes(v)); }
+  const d = ev.target.closest('[data-doc]');
+  if (d) { commit(x => { x.title = d.value; }, { silent: true }); autosave.touch(); renderInspector(); }
+});
+$('inspectorBody').addEventListener('click', ev => {
+  const t = ev.target.closest('[data-htheme]'); if (t) { applyTheme(t.dataset.htheme); return; }
+  const b = ev.target.closest('[data-act]'); if (!b) return;
+  const a = b.dataset.act;
+  if (['wrap','lineNumbers','mono','bom'].includes(a)) {
+    setPref(a, !state.doc.prefs[a]); return;
+  }
+  if (['trim','blank','upper','lower'].includes(a)) { runCmd(a); return; }
+});
+$('inspectorBody').addEventListener('change', ev => {
+  const b = ev.target.closest('[data-p]'); if (!b) return;
+  const k = b.dataset.p, v = b.type === 'number' ? Number(b.value) : b.value;
+  setPref(k, v);
+});
+$('inspectorBody').addEventListener('input', ev => {
+  const d = ev.target.closest('[data-doc]'); if (!d) return;
+  commit(x => { x.title = d.value; }, { silent: true }); autosave.touch();
+});
+
+document.addEventListener('keydown', ev => {
+  if (ev.key !== 'Escape') return;
+  if (!$('popover').hidden) { $('popover').hidden = true; return; }
+  if (!$('modal').hidden) { closeModal(); return; }
+  if (!$('homeView').hidden) { closeHome(); return; }
+  if (state.focusMode) { state.focusMode = false; document.body.classList.remove('focus-mode'); return; }
+});
+subscribe(() => { const h = historyInfo(); $('statusLeft').textContent = `撤销 ${h.undo} · 重做 ${h.redo}`; });
+
+let autosave;
+function afterChange(force = false) { renderAll(force); autosave.touch(); syncGutterScroll(); }
+window.__editor = initEditor({ onToast: toast, autosave: { touch: () => autosave.touch() }, afterChange, renderAll, onAction: runCmd });
+$('btnSave').addEventListener('click', openFileMenu);
+$('btnInspector').addEventListener('click', () => $('inspector').classList.toggle('collapsed'));
+$('btnRestore').addEventListener('click', async () => { const c = await loadCurrent(); if (c) { replaceDoc(c); paintTheme(); afterChange(true); toast('已恢复上次的编辑内容'); } $('restoreBar').hidden = true; });
+$('btnDiscard').addEventListener('click', async () => { await clearCurrent(); $('restoreBar').hidden = true; toast('已丢弃浏览器缓存'); });
+(async () => {
+  autosave = await makeAutosave(() => state.doc, toast);
+  const cached = await loadCurrent(); if (cached) $('restoreBar').hidden = false;
+  paintTheme(); renderAll(true); syncGutterScroll();
+  $('statusLeft').textContent = '撤销 0 · 重做 0';
+})();
+
+})();
+</script>
+</body>
+</html>
